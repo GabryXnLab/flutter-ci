@@ -9,25 +9,14 @@ sola; nei progetti restano thin wrapper con le sole scelte. È l'analogo Flutter
 
 `README.md` ha l'uso lato progetto; questo file ha i vincoli di chi ci mette mano.
 
-## Stack
+## Stack e documenti
 
-Solo YAML di GitHub Actions. Nessuna dipendenza, nessun build system: gli script negli
-step sono bash (`set -euo pipefail`) e, dove serve parsare, `python3` del sistema.
-
-## Struttura
-
-```text
-.github/workflows/
-  flutter-build.yml   APK/AAB Android, bundle Linux o IPA iOS non firmato, artifact + invio Telegram
-  flutter-update.yml  flutter pub upgrade, verifica, commit del lockfile
-  flutter-check.yml   format, analyze, test, pacchetti Dart puri (`dart_packages`), controllo del codice generato
-docs/
-  piano-build.md      misure, scelte fatte e aperte per centralizzare e velocizzare
-                      le build di tutti i progetti (con expo-ci e desktop-ci)
-```
-
-Chi riprende il lavoro sulle build legge prima il `CLAUDE.md` di `GabryXnLab/build-kit`
-(architettura comune, modello da seguire), poi `docs/piano-build.md` (misure e storia).
+Solo YAML di GitHub Actions; gli script negli step sono bash (`set -euo pipefail`) e, dove
+serve parsare, `python3` del sistema. I tre reusable (`flutter-build`, `flutter-update`,
+`flutter-check`) sono in `.github/workflows/`. Misure, scelte fatte e aperte per centralizzare e
+velocizzare le build di tutti i progetti: `docs/piano-build.md`. Chi riprende il lavoro sulle build
+legge prima il `CLAUDE.md` di `GabryXnLab/build-kit` (architettura comune, modello da seguire), poi
+quel piano.
 
 ## Comandi
 
@@ -35,15 +24,14 @@ Non c'è nulla da compilare. Prima di pushare, la validazione minima:
 
 ```bash
 python3 -c "import yaml,glob; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]"
-gh workflow list --repo GabryXnLab/<progetto>   # i wrapper che chiamano questi reusable
 ```
 
 ## Note architetturali importanti
 
 - **`@main` è live per tutti.** I consumatori referenziano `uses: …@main`, senza pin per
   SHA: un push qui cambia il comportamento di ogni progetto al run successivo. Gli input
-  restano retrocompatibili — se ne aggiungono con `default`, non se ne rinominano né
-  rimuovono senza aggiornare tutti i wrapper.
+  restano retrocompatibili: se ne aggiungono con `default`; uno rinominato o tolto fa fallire ogni
+  wrapper che lo passa, quindi si cambia solo aggiornando prima tutti i wrapper.
 - **Profilo `ohos` (runner `ohos`, `auto`).** JDK 17 e SDK Android da azioni (`setup-java`, `sdkmanager`) senza apt/sudo, con controllo che il JDK ci sia davvero; gli strumenti restano nella `_tool` persistente del runner; memoria di Gradle/Kotlin ridotta (`Xmx4g`, workers max 4) perché il PC è anche il desktop del proprietario. Il watcher di ohos ferma il runner sotto pressione di memoria.
 - **Di norma tutto gira su nexus-core; `runner: github` è l'eccezione.** Serve quando
   la macchina non deve prendere altro carico. Su `ubuntu-latest` si saltano gli step
@@ -128,4 +116,3 @@ gh workflow list --repo GabryXnLab/<progetto>   # i wrapper che chiamano questi 
 ## Convenzioni
 
 Nomi di input e identificatori in inglese, descrizioni e commenti in italiano.
-I commenti spiegano il perché, non il cosa. Commit atomici, messaggi in italiano.
